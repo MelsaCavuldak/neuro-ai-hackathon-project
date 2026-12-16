@@ -1,6 +1,6 @@
 # Not just noise: classifying EEG artefacts and linking them to emotional arousal
 
-**🏆 1st prize out of 30 teams, HABS × Université Paris-Saclay Neuro-AI Hackathon 2026**
+**1st prize out of 30 teams, HABS × Université Paris-Saclay Neuro-AI Hackathon 2026**
 
 Team 20: Alicia Bienfait, Melsa Cavuldak, Yves Ziodo Gamamou · Mentor: Andrew Jeyathasan (HABS) · Biosignal preprocessing track
 

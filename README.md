@@ -4,30 +4,28 @@
 
 Team 20: Alicia Bienfait, Melsa Cavuldak, Yves Ziodo Gamamou · Mentor: Andrew Jeyathasan (HABS) · Biosignal preprocessing track
 
-## Context
-This project was built for the Neuro-AI Hackathon 2026, organised by HABS with Université Paris-Saclay. Ten teams were selected for the grand final on 14 December 2026, where each had 10 minutes to present to a jury from science, academia and industry.
+## About the project
+We built this project during the **Neuro-AI Hackathon 2026**, organised by **HABS (Human Augmented Brain System)** in partnership with **Université Paris-Saclay** and with the participation of **Microsoft**. HABS is a French neurotechnology company that uses AI to interpret brain signals.
 
-HABS provided a large dataset: hundreds of people watched short emotional videos while their brain activity (EEG), skin conductance and other body signals were recorded.
+**The topic.** Can AI read emotions from brain activity? When people watch emotional videos, their brain signal can be recorded with electrodes on the scalp (EEG). But this signal is tiny: a blink, a head movement or a jaw clench is 10 to 100 times larger. These unwanted signals are called *artefacts*.
 
-## The problem
-The brain signal is the smallest one in the recording. Blinks, head movements and jaw clenches are 10 to 100 times larger. These *artefacts* are usually treated as random noise and removed.
+**The data we were given.** HABS provided recordings of 355 people watching short emotional videos: brain activity, skin conductance (sweat, which shows when the body reacts) and the emotions they reported. In a separate exercise, 222 participants blinked, moved their eyes or head, clenched their jaw or swallowed on request, which gave us known examples of each artefact.
 
-We first tried to decode emotions from the EEG. Our models reached only 0.54, barely above chance. Looking at the anomalies one by one, we saw that they came mostly from the body, and that disgust videos seemed noisier than the others.
-
-This changed our question. If a strong emotion makes people blink or move, artefacts are not random, and a model meant to read emotions from the brain could be learning body movements instead.
+**How we found our question.** We first tried to recognise emotions from this data, but our models reached only 0.54, barely above chance. Looking closer, we saw that the anomalies in the signal came mostly from the body, not from emotions in the brain. So we changed our question:
 
 > **Which artefacts contaminate the EEG during emotional videos, and are they more frequent when the body reacts?**
 
-- **Q1** - Can we recognise the artefact type (blink, eyes left-right, eyes up-down, head turn, head nod, jaw clench, swallow) in people the model has never seen?
-- **Q2** - During the videos, do artefacts increase when the skin reacts, or when people report high arousal?
+We split it into two parts:
+- **Q1** - Can a model recognise the type of artefact in people it has never seen?
+- **Q2** - Are there more artefacts when the skin reacts, or when people say they feel a strong emotion?
 
-## Our approach
-1. **Ground truth.** In a calibration block, 222 participants produced each artefact on instruction, so we know which one to expect and when.
-2. **Detection.** The signal is cut into 1-second windows. A window is flagged when its activity exceeds 3× the person's own calm level. We did not use ICA cleaning, because it removes the artefacts we want to study.
-3. **Q1.** Logistic regression, SVM and random forest are compared on unseen participants, against chance and a simple rule.
-4. **Q2.** The detector is applied to 596 video recordings from 355 participants. Each person is compared with themselves, between videos with and without a skin-conductance response.
+**What we did.** We cut the signal into 1-second windows and flagged those exceeding 3 times the person's own calm level. We then trained three models to name the artefact (logistic regression, SVM, random forest), and compared each person's videos with and without a skin reaction.
 
-## Main results
+**What we found.** The models recognise the artefacts, and there are clearly more of them when the body reacts: 36% of the signal is contaminated, against 24% otherwise. Disgust videos are the most contaminated. What people *say* they feel makes no difference.
+
+**Why it matters.** Artefacts are not just noise. An AI meant to read emotions from the brain could in fact be learning blinks and movements, so artefacts must be controlled first.
+
+## Results in numbers
 | | |
 |---|---|
 | Q1, 7 types, unseen participants | SVM balanced accuracy 0.65 (chance 0.15, rule-based baseline 0.41) |
@@ -36,8 +34,6 @@ This changed our question. If a strong emotion makes people blink or move, artef
 | Q2, self-rated arousal | no difference (p = 0.54) |
 | Most contaminated emotion | disgust, +6.9 points above each person's own average |
 | Robustness | holds for thresholds 2×-5×, without faulty GSR sensors, within emotion, controlling for trial order: +11.0 points [9.9; 12.0] |
-
-**Take-home message:** artefacts are recognisable, they follow the body's reactions, and they peak with disgust. They should be controlled before claiming to decode emotions from EEG.
 
 **Limits:** the models learned from instructed artefacts, which are larger and cleaner than spontaneous ones. The link with skin conductance is an association, not proof that emotion models rely on artefacts.
 

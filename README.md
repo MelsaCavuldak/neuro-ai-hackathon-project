@@ -1,22 +1,47 @@
 # Not just noise: classifying EEG artefacts and linking them to emotional arousal
 
-HABS Neuro-AI Hackathon 2026 · Biosignal preprocessing track · Team 20
-(Alicia Bienfait, Melsa Cavuldak, Yves Ziodo Gamamou · mentor: Andrew Jeyathasan)
+**🏆 1st prize out of 30 teams, HABS × Université Paris-Saclay Neuro-AI Hackathon 2026**
 
-## Question
-Which artefacts contaminate the EEG while people watch emotional videos, and are they more frequent when the body reacts?
+Team 20: Alicia Bienfait, Melsa Cavuldak, Yves Ziodo Gamamou · Mentor: Andrew Jeyathasan (HABS) · Biosignal preprocessing track
 
-- **Q1** - recognise the artefact type (blink, eyes left-right, eyes up-down, head turn, head nod, jaw clench, swallow) in unseen participants, using the instructed calibration block as ground truth.
-- **Q2** - applied to the videos, are artefacts more frequent when the skin reacts or when self-rated arousal is high?
+## Context
+This project was built for the Neuro-AI Hackathon 2026, organised by HABS with Université Paris-Saclay. Ten teams were selected for the grand final on 14 December 2026, where each had 10 minutes to present to a jury from science, academia and industry.
+
+HABS provided a large dataset: hundreds of people watched short emotional videos while their brain activity (EEG), skin conductance and other body signals were recorded.
+
+## The problem
+The brain signal is the smallest one in the recording. Blinks, head movements and jaw clenches are 10 to 100 times larger. These *artefacts* are usually treated as random noise and removed.
+
+We first tried to decode emotions from the EEG. Our models reached only 0.54, barely above chance. Looking at the anomalies one by one, we saw that they came mostly from the body, and that disgust videos seemed noisier than the others.
+
+This changed our question. If a strong emotion makes people blink or move, artefacts are not random, and a model meant to read emotions from the brain could be learning body movements instead.
+
+> **Which artefacts contaminate the EEG during emotional videos, and are they more frequent when the body reacts?**
+
+- **Q1** - Can we recognise the artefact type (blink, eyes left-right, eyes up-down, head turn, head nod, jaw clench, swallow) in people the model has never seen?
+- **Q2** - During the videos, do artefacts increase when the skin reacts, or when people report high arousal?
+
+## Our approach
+1. **Ground truth.** In a calibration block, 222 participants produced each artefact on instruction, so we know which one to expect and when.
+2. **Detection.** The signal is cut into 1-second windows. A window is flagged when its activity exceeds 3× the person's own calm level. We did not use ICA cleaning, because it removes the artefacts we want to study.
+3. **Q1.** Logistic regression, SVM and random forest are compared on unseen participants, against chance and a simple rule.
+4. **Q2.** The detector is applied to 596 video recordings from 355 participants. Each person is compared with themselves, between videos with and without a skin-conductance response.
 
 ## Main results
 | | |
 |---|---|
-| Q1, 7 types, unseen participants | SVM balanced accuracy 0,65 (chance 0,15, rule-based baseline 0,41) |
-| Videos | 97 186 artefacts in 206 h (7,8/min), 25 % of 1-s windows contaminated |
-| Q2, skin-conductance response | 36,0 % vs 24,3 % contaminated windows within person (+11,7 points, p < 1e-35) |
-| Q2, self-rated arousal | no difference (p = 0,54) |
-| Robustness | holds for thresholds 2×-5×, without faulty GSR sensors, within emotion, controlling for trial order: +11,0 points [9,9; 12,0] |
+| Q1, 7 types, unseen participants | SVM balanced accuracy 0.65 (chance 0.15, rule-based baseline 0.41) |
+| Videos | 97 186 artefacts in 206 h (7.8/min), 25 % of 1-s windows contaminated |
+| Q2, skin-conductance response | 36.0 % vs 24.3 % contaminated windows within person (+11.7 points, p < 1e-35) |
+| Q2, self-rated arousal | no difference (p = 0.54) |
+| Most contaminated emotion | disgust, +6.9 points above each person's own average |
+| Robustness | holds for thresholds 2×-5×, without faulty GSR sensors, within emotion, controlling for trial order: +11.0 points [9.9; 12.0] |
+
+**Take-home message:** artefacts are recognisable, they follow the body's reactions, and they peak with disgust. They should be controlled before claiming to decode emotions from EEG.
+
+**Limits:** the models learned from instructed artefacts, which are larger and cleaner than spontaneous ones. The link with skin conductance is an association, not proof that emotion models rely on artefacts.
+
+More detail in the [mini-article](Team20_mini_article.pdf) and the [notebook](Team_20_project_EN.ipynb).
 
 ## Repository layout
 ```
@@ -41,7 +66,7 @@ jupyter nbconvert --to notebook --execute Team_20_project_EN.ipynb
 - `bdf_loader.py` (provided by HABS) sits next to the notebook.
 - The notebook finds the data folder automatically (a folder containing `artefacts/`), or use `HABS_DATA_DIR=/path/to/data`. Raw files are downloaded to `HABS_RAW_DIR` (default `<data>/raw`) and deleted after processing.
 - First run: downloads and processes 222 calibration blocks and 596 video recordings (several hours). Later runs reuse the per-recording caches in `<data>/artefacts/` and take about 10 minutes.
-- All random steps use `SEED = 0`. Results were produced with the pinned versions in `requirements.txt`; other scikit-learn versions can change cross-validation folds and move scores by about ±0,01.
+- All random steps use `SEED = 0`. Results were produced with the pinned versions in `requirements.txt`; other scikit-learn versions can change cross-validation folds and move scores by about ±0.01.
 
 ## Method in one paragraph
-EEG filtered 0,1-100 Hz with a 50 Hz notch, 250 Hz, average reference; 1-s windows (0,5-s step); 7 detection measures (eye, muscle and slow bands) plus band power in 5 regions and frontal skew (23 features), divided by each person's calm level. A window is an artefact when a measure exceeds 3× the calm level. Classifiers (logistic regression, SVM, random forest) are compared to chance and to a rule-based baseline with participant-grouped 5-fold cross-validation and nested tuning. Consecutive flagged windows form episodes, typed by the SVM. Q2 uses within-person paired Wilcoxon tests with Bonferroni correction, plus robustness checks and a fixed-effects regression with a participant bootstrap. Gaze data are not used (misaligned, as announced by HABS; we only verify this).
+EEG filtered 0.1-100 Hz with a 50 Hz notch, 250 Hz, average reference; 1-s windows (0.5-s step); 7 detection measures (eye, muscle and slow bands) plus band power in 5 regions and frontal skew (23 features), divided by each person's calm level. A window is an artefact when a measure exceeds 3× the calm level. Classifiers (logistic regression, SVM, random forest) are compared to chance and to a rule-based baseline with participant-grouped 5-fold cross-validation and nested tuning. Consecutive flagged windows form episodes, typed by the SVM. Q2 uses within-person paired Wilcoxon tests with Bonferroni correction, plus robustness checks and a fixed-effects regression with a participant bootstrap. Gaze data are not used (misaligned, as announced by HABS; we only verify this).

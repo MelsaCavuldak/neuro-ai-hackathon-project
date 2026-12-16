@@ -1,6 +1,7 @@
 # Not just noise: classifying EEG artefacts and linking them to emotional arousal
 
 **1st prize out of 30 teams, HABS × Université Paris-Saclay Neuro-AI Hackathon 2026**
+More detail in the [mini-article](Team20_mini_article.pdf) and the [notebook](Team_20_project_EN.ipynb).
 
 Team 20: Alicia Bienfait, Melsa Cavuldak, Yves Ziodo Gamamou · Mentor: Andrew Jeyathasan (HABS) · Biosignal preprocessing track
 
@@ -35,9 +36,7 @@ We split it into two parts:
 | Most contaminated emotion | disgust, +6.9 points above each person's own average |
 | Robustness | holds for thresholds 2×-5×, without faulty GSR sensors, within emotion, controlling for trial order: +11.0 points [9.9; 12.0] |
 
-**Limits:** the models learned from instructed artefacts, which are larger and cleaner than spontaneous ones. The link with skin conductance is an association, not proof that emotion models rely on artefacts.
-
-More detail in the [mini-article](Team20_mini_article.pdf) and the [notebook](Team_20_project_EN.ipynb).
+**Limits:** the models learned from instructed artefacts, which are larger and cleaner than spontaneous ones.
 
 ## Repository layout
 ```
@@ -49,20 +48,3 @@ make_pipeline.py           regenerates team20_pipeline.py from the notebook
 Team20_mini_article.pdf    mini-article
 requirements.txt
 ```
-
-## Run on the HABS platform (`process.py`)
-`process.py` runs exactly the notebook's code without a screen: figures go to `<out_dir>/figures/`, tables to `<out_dir>/tables/`, the printed log to `<out_dir>/report.txt`. To fit the platform time limit, the default run uses **all calibration blocks (full Q1)** and a **fixed random sample of 60 video recordings (Q2, seed 0)**; the full 596-recording numbers are in the notebook. Environment variables: `MAX_CALIBRATION` (default 0 = all), `MAX_VIDEO` (default 60, 0 = all), `N_CHECK` (eye-tracker check, default 5). Raw files are read from the platform's `CURATED` folder and never deleted.
-
-## Run the notebook
-```bash
-pip install -r requirements.txt
-huggingface-cli login            # dataset access: HABSteam/multimodal-eeg-emotion
-jupyter nbconvert --to notebook --execute Team_20_project_EN.ipynb
-```
-- `bdf_loader.py` (provided by HABS) sits next to the notebook.
-- The notebook finds the data folder automatically (a folder containing `artefacts/`), or use `HABS_DATA_DIR=/path/to/data`. Raw files are downloaded to `HABS_RAW_DIR` (default `<data>/raw`) and deleted after processing.
-- First run: downloads and processes 222 calibration blocks and 596 video recordings (several hours). Later runs reuse the per-recording caches in `<data>/artefacts/` and take about 10 minutes.
-- All random steps use `SEED = 0`. Results were produced with the pinned versions in `requirements.txt`; other scikit-learn versions can change cross-validation folds and move scores by about ±0.01.
-
-## Method in one paragraph
-EEG filtered 0.1-100 Hz with a 50 Hz notch, 250 Hz, average reference; 1-s windows (0.5-s step); 7 detection measures (eye, muscle and slow bands) plus band power in 5 regions and frontal skew (23 features), divided by each person's calm level. A window is an artefact when a measure exceeds 3× the calm level. Classifiers (logistic regression, SVM, random forest) are compared to chance and to a rule-based baseline with participant-grouped 5-fold cross-validation and nested tuning. Consecutive flagged windows form episodes, typed by the SVM. Q2 uses within-person paired Wilcoxon tests with Bonferroni correction, plus robustness checks and a fixed-effects regression with a participant bootstrap. Gaze data are not used (misaligned, as announced by HABS; we only verify this).
